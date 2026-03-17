@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% from 'bootstrap5/form.html' import render_field %}
+
+{% block content %}
+<div class="container-xl">
+    <nav class="navbar bg-body-tertiary">
+        <div class="container-fluid d-flex align-items-center gap-3">
+            <a class="navbar-brand" href="#">{{ car_name }}</a>
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <button class="btn btn-outline-success me-2 left" type="button" data-bs-toggle="modal" data-bs-target="#add_charge">Add a Charge</button>
+                </li>
+            </ul>
+            <button class="btn btn-outline-success me-2" type="button" onclick="window.location.href='{{ url_for('core.csv_export_data', car_name=car_name) }}';">CSV- Export</button>
+        </div>
+    </nav>
+</div>
+
+
+
+<!-- Modal 1 for adding a charge -->
+<div class="modal fade" id="add_charge" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="basicModal">Add a Charge</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{url_for('core.add_update_data', car_name=car_name)}}" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="page" value="{{ pagination.page }}">
+                    <input type="hidden" name="per_page" value="{{ per_page }}">
+                    <div class="mb-3">
+                        <label for="time" class="form-label">Time</label>
+                        <input type="text" id="time" class="form-control" name="time" placeholder="{{ now }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="odo" class="form-label">Odo</label>
+                        <input type="text" id="odo" class="form-control" name="odo" placeholder="">
+                    </div>
+                    <div class="input-group mb-3">
+                        <label class="input-group-text" for="charge_type">Charge Type</label>
+                        <select class="form-select" name="charge_type" id="charge_type">
+                          <option>Ladestand ...</option>
+                          <option value="-1">Initalladung</option>
+                          <option value="0">unbekannt</option>
+                          <option value="1">voll geladen</option>
+                          <option value="2">teil geladen</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="charged_energy_car" class="form-label">geladene Energie des Fahrzeugs</label>
+                        <input type="text" id="charged_energy_car" class="form-control" name="charged_energy_car" placeholder="">
+                    </div>
+                    <div class="mb-3">
+                        <label for="charged_energy_station" class="form-label">geladene Energie der Station</label>
+                        <input type="text" id="charged_energy_station" class="form-control" name="charged_energy_station" placeholder="">
+                    </div>
+                    <div class="mb-3">
+                        <label for="battery_state" class="form-label">Ladezustand</label>
+                        <input type="text" id="battery_state" class="form-control" name="battery_state" placeholder="">
+                    </div>
+                    <div class="mb-3">
+                        <label for="price_per_kwh" class="form-label">Preis pro kWh</label>
+                        <input type="text" id="price_per_kwh" class="form-control" name="price_per_kwh" placeholder="">
+                    </div>
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <input type="text" id="notes" class="form-control" name="notes" placeholder="">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- End Modal 1 -->
+<div class="container-xl">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            Showing {{ data|length }} of {{ pagination.total }} entries
+        </div>
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label for="per_page" class="form-label mb-0">Rows per page</label>
+            <select id="per_page" name="per_page" class="form-select" onchange="this.form.submit()">
+                {% for option in [10, 20, 50, 100] %}
+                <option value="{{ option }}" {% if option == per_page %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="page" value="1">
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th class="align-middle">Time</th>
+                    <th class="align-middle">Odo</th>
+                    <th class="align-middle">Charge Type</th>
+                    <th class="align-middle">Charged Energy Station</th>
+                    <th class="align-middle">Charged Energy Car</th>
+                    <th class="align-middle">Battery State</th>
+                    <th class="align-middle">Price per kWh</th>
+                    <th class="align-middle">Notes</th>
+                    <th class="align-middle" colspan="2">Action</th>
+                    <th class="align-middle">Price per Charge</th>
+                    <th class="align-middle">Distance between Charges</th>
+                    <th class="align-middle">Energy between Charges</th>
+                    <th class="align-middle">Costs between Chargs</th>
+                    <th class="align-middle">Energy per 100km</th>
+                    <th class="align-middle">Costs per 100km</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for element in data %}
+                <tr>
+                    <td class="align-middle">{{ element.time.strftime('%Y-%m-%dT%H:%M:%S') }}</td>
+                    <td class="align-middle">{{ element.odo }}</td>
+                    <td class="align-middle">{{ element.charge_type }}</td>
+                    <td class="align-middle">{{ '%0.2f' % element.charged_energy_station|float }}</td>
+                    <td class="align-middle">{{ element.charged_energy_car }}</td>
+                    <td class="align-middle">{{ element.battery_state }}</td>
+                    <td class="align-middle">{{ element.price_per_kwh }}</td>
+                    <td class="align-middle">{{ element.notes }}</td>
+                    <td class="align-middle"><button type="button" class="btn btn-warning" data-bs-toggle="modal"
+                        data-bs-target="#update_data_{{ element.time.timestamp()|int }}">Update</button></td>
+
+
+                        
+                    <!-- Modal 2 for updating a charge -->
+                    <div class="modal fade" id="update_data_{{ element.time.timestamp()|int }}" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title" id="basicModal">Update a Charge</h4>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{{ url_for('core.add_update_data', car_name=car_name, timestamp=element.time.timestamp()) }}" method="post">
+                                    <div class="modal-body">
+                                        <input type="hidden" name="page" value="{{ pagination.page }}">
+                                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                                        <div class="mb-3">
+                                            <label for="time" class="form-label">Time</label>
+                                            <input type="text" id="time" class="form-control" name="time" value="{{ element.time.strftime('%Y-%m-%dT%H:%M:%S') }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="odo" class="form-label">Odo</label>
+                                            <input type="text" id="odo" class="form-control" name="odo" value="{{ element.odo }}">
+                                        </div>
+                                        <div class="input-group mb-3">
+                                            <label class="input-group-text" for="charge_type">Charge Type</label>
+                                            <select class="form-select" name="charge_type" id="charge_type" value="{{ element.charge_type }}">
+                                              <option>Ladestand ...</option>
+                                              <option {% if element.charge_type==-1 %} selected {% endif %} value="-1">Initalladung</option>
+                                              <option {% if element.charge_type==0 %} selected {% endif %} value="0">unbekannt</option>
+                                              <option {% if element.charge_type==1 %} selected {% endif %} value="1">voll geladen</option>
+                                              <option {% if element.charge_type==2 %} selected {% endif %} value="2">teil geladen</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="charged_energy_car" class="form-label">geladene Energie des Fahrzeugs</label>
+                                            <input type="text" id="charged_energy_car" class="form-control" name="charged_energy_car" value="{{ element.charged_energy_car }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="charged_energy_station" class="form-label">geladene Energie der Station</label>
+                                            <input type="text" id="charged_energy_station" class="form-control" name="charged_energy_station" value="{{ element.charged_energy_station }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="battery_state" class="form-label">Ladezustand</label>
+                                            <input type="text" id="battery_state" class="form-control" name="battery_state" value="{{ element.battery_state }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="price_per_kwh" class="form-label">Preis pro kWh</label>
+                                            <input type="text" id="price_per_kwh" class="form-control" name="price_per_kwh" value="{{ element.price_per_kwh }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="notes" class="form-label">Notes</label>
+                                            <input type="text" id="notes" class="form-control" name="notes" value="{{ element.notes }}">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-default"
+                                            data-bs-dismiss="modal">Close</button>
+                                        <button type="submit" class="btn btn-success">Submit</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Modal 2 -->
+                    <td class="align-middle"><button type="button" class="btn btn-danger" data-bs-toggle="modal"
+                        data-bs-target="#delete_data_{{ element.time.timestamp()|int }}">Delete</button></td>
+
+                    <!-- Modal 3 -->
+                    <div class="modal fade" id="delete_data_{{ element.time.timestamp()|int }}" tabindex="-1" aria-labelledby="basicModal" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title" id="basicModal">Delete a Charge</h4>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{{ url_for('core.delete_data', car_name=car_name, timestamp=element.time.timestamp()) }}" method="post">
+                                    {{ form_data_delete.csrf_token }}
+                                    <input type="hidden" name="page" value="{{ pagination.page }}">
+                                    <input type="hidden" name="per_page" value="{{ per_page }}">
+                                    <div class="modal-body">
+                                        <p>Are you sure you want to delete?</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" id="close-modal" data-bs-dismiss="modal">No</button>
+                                        {{ render_field(form_data_delete.submit, class_="btn btn-danger") }}
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Modal 3 -->
+
+                    <td class="align-middle">{{ element.price_per_charge if element.price_per_charge }}</td>
+                    <td class="align-middle">{{ element.sum_distance if element.sum_distance }}</td>
+                    <td class="align-middle">{{ element.sum_energy if element.sum_energy}}</td>
+                    <td class="align-middle">{{ element.sum_costs if element.sum_costs }}</td>
+                    <td class="align-middle">{{ element.calc_energy_per_100km if element.calc_energy_per_100km }}</td>
+                    <td class="align-middle">{{ element.calc_costs_per_100km if element.calc_costs_per_100km }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Data pagination" class="mt-3">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('core.data', car_name=car_name, page=pagination.prev_num, per_page=per_page) if pagination.has_prev else '#' }}">Previous</a>
+            </li>
+
+            {% for page_num in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('core.data', car_name=car_name, page=page_num, per_page=per_page) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('core.data', car_name=car_name, page=pagination.next_num, per_page=per_page) if pagination.has_next else '#' }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

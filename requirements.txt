@@ -1,0 +1,11 @@
+flask==2.3.3
+flask_sqlalchemy==3.1.1
+flask_marshmallow==0.15.0
+marshmallow==3.26.1
+marshmallow-sqlalchemy==0.29.0
+flask_restful==0.3.10
+Bootstrap-Flask==2.3.2
+flask-wtf==1.2.1
+WTForms-SQLAlchemy==0.3
+mariadb==1.1.7
+pandas==2.1.4

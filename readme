@@ -1,0 +1,20 @@
+Docker Compose setup (credentials outside repo)
+
+1. Use the local secrets file in the repository root:
+	- Path: ./car-tracker-secrets.env
+2. Copy values from `car-tracker-secrets.env.example` and set real secrets.
+3. Start services:
+	- docker compose build
+	- docker compose up -d
+
+GitHub upload
+
+1. Create repository on GitHub.
+2. In this folder run:
+	- git init
+	- git add .
+	- git commit -m "Initial commit"
+	- git branch -M main
+	- git remote add origin <YOUR_GITHUB_REPO_URL>
+	- git push -u origin main
+

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from 'bootstrap5/form.html' import render_field %}
+
+{% block content %}
+
+<div class="container-md">
+    <nav class="navbar bg-body-tertiary">
+        <form class="container-fluid justify-content-start">
+            <!-- Button trigger Modal-Add-Car -->
+            <button class="btn btn-outline-success me-2" type="button" data-bs-toggle="modal" data-bs-target="#add_car" data-backdrop="static">Add a Car</button>
+        </form>
+    </nav>
+</div>
+
+    <!-- Modal-Add-Car -->
+    <div class="modal fade {% if form_add.errors %}show{% endif %}" id="add_car" tabindex="-1" aria-labelledby="basicModal" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="basicModal">Add a Car</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{url_for('core.add_car')}}" method="post">
+                    {{ form_add.csrf_token }}
+                    <div class="modal-body">                         
+                        <div class="mb-3">
+                            {{ render_field(form_add.name, placeholder='Name', pattern='[^\s]+') }}
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                        {{ render_field(form_add.submit) }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- End Modal-Add-Car -->
+
+
+
+    <div class="container-md">
+        <div class="row">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th class="align-middle">Car</th>
+                        <th class="align-middle">Distance (Sum)</th>
+                        <th class="align-middle">Energy (Sum)</th>
+                        <th class="align-middle">Costs (Sum)</th>
+                        <th class="align-middle">Consumption/100km (Avg)</th>
+                        <th class="align-middle">Costs/100km (Avg)</th>
+                        <th colspan="3" class="align-middle text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for car in cars %}
+                    <tr>
+                        <td class="align-middle" style="width:30%">{{ car.name }}</td>
+                        <td style="width:20%" class="align-middle" style="width:15%">{{ '%d km' % car.sum_distance|float }}</td>
+                        <td style="width:20%" class="align-middle" style="width:15%">{{ '%.1f kWh' % car.sum_energy|float }}</td>
+                        <td style="width:20%" class="align-middle" style="width:15%">{{ '%.2f €' % car.sum_costs|float }}</td>
+                        <td style="width:20%" class="align-middle" style="width:15%">{{ '%.2f kWh/100km' % car.energy_per_100km|float }}</td>
+                        <td style="width:20%" class="align-middle" style="width:15%">{{ '%.2f €/100km' % car.costs_per_100km }}</td>
+                        <td style="width:10%" class="text-center"><button type="button" class="btn btn-info" onclick="window.location.href='{{url_for('core.data', car_name=car.name)}}';">Display</button></td>
+                        <!-- Button trigger Modal-Edit-Car -->
+                        <td style="width:10%" class="text-center"><button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#edit_car_{{ car.name }}">Edit</button></td>
+                        <!-- Button trigger Modal-Delete-Car -->
+                        <td style="width:10%" class="text-center"><button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete_car_{{ car.name }}">Delete</button></td>
+                    </tr>
+
+                    <!-- Modal-Edit-Car -->
+                    <div class="modal fade" id="edit_car_{{ car.name }}" tabindex="-1" aria-labelledby="basicModal" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title" id="basicModal">Edit a Car</h4>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{{url_for('core.edit_car', car_name=car.name)}}" method="post">
+                                    {{ form_edit.csrf_token }}
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            {{ render_field(form_edit.name, placeholder='Name', pattern='[^\s]+', value=car.name) }}
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-default" data-bs-dismiss="modal">Close</button>
+                                        {{ render_field(form_edit.submit) }}
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Modal-Edit-Car -->
+                    
+                    <!-- Modal-Delete-Car -->
+                    <div class="modal fade" id="delete_car_{{ car.name }}" tabindex="-1" aria-labelledby="basicModal" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title" id="basicModal">Delete a Car</h4>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{{url_for('core.delete_car', car_name=car.name)}}" method="post">
+                                    {{ form_delete.csrf_token }}
+                                    <div class="modal-body">
+                                        <p>Are you sure you want to delete?</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" id="close-modal" data-bs-dismiss="modal">No</button>
+                                        {{ render_field(form_delete.submit, class_="btn btn-danger") }}
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Modal-Delete-Car -->
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if form_add.errors %}
+    <script>
+    $(document).on('ready', function(){
+        $('#insert_car').modal('show');
+    });
+    </script>
+    {% endif %}
+
+{% endblock %}
